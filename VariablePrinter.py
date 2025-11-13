@@ -7,16 +7,25 @@ import inspect
 class VariablePrinter:
     def __init__(self,detail=0, limit=100000):
         self.detail = detail
-        self.limit = limit  
-    
-    def Print_variable(self, test_variable, varname = 'variable'):
+        self.limit = limit
+
+    def Varcheck(self, test_variable, varname = None):
+        vartype = type(test_variable)
+        printvalue = ''
+        
         if test_variable is None:
             print('None')
             return
         
-        vartype = type(test_variable)
-        printvalue = ''
-
+        if varname is None:
+            frame = inspect.currentframe().f_back
+            code_line = inspect.getframeinfo(frame).code_context[0].strip()
+            varname = self.Makename('Varcheck', frame, code_line)
+            
+        if inspect.isclass(test_variable):
+            print(f'{varname} <- class: {test_variable.__name__}')
+            return
+            
         if(self.detail == 1):
             print(f'type: {vartype}')
 
@@ -89,7 +98,6 @@ class VariablePrinter:
             print(printvalue)
             return
         
-        
         if isinstance(test_variable, dict):
             printvalue += '{'
             for key, value in test_variable.items():
@@ -115,5 +123,24 @@ class VariablePrinter:
             return
         
         print(f'{varname} <- {repr(test_variable)}')
+    
+    def Makename(self, mesname, frame, codeline):
+        start = codeline.find(mesname+'(')
+        if start != -1:
+            i = start + len('Varcheck(')
+            depth = 1
+            arg_expr = ""
+            while i < len(codeline) and depth > 0:
+                c = codeline[i]
+                if c == '(':
+                    depth += 1
+                elif c ==')':
+                    depth -= 1
+                    if depth == 0:
+                        break
+                arg_expr += c
+                i += 1
+            varname = arg_expr.strip()
+        return varname
 
 VarPrint = VariablePrinter
